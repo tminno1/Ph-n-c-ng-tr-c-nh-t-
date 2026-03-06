@@ -2,238 +2,358 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<title>Phân công trực nhật</title>
+<title>Tool Phân Công Trực Nhật</title>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
 <style>
-:root{
-  --bg:#e0f2fe;
-  --box:#ffffff;
-  --text:#000;
-  --head:#2563eb;
-  --sang:#dbeafe;
-  --chieu:#e0e7ff;
-  --fri:#fde68a;
-}
-body.dark{
-  --bg:#0f172a;
-  --box:#1e293b;
-  --text:#f8fafc;
-  --head:#38bdf8;
-  --sang:#1e3a8a;
-  --chieu:#312e81;
-  --fri:#713f12;
-}
-body{
-  background:var(--bg);
-  color:var(--text);
-  font-family:Arial;
-  padding:20px;
-}
-h1{text-align:center}
-.box{
-  background:var(--box);
-  padding:15px;
-  border-radius:12px;
-  margin-bottom:20px;
-}
-textarea{width:100%}
-button{
-  padding:8px 14px;
-  border:none;
-  border-radius:8px;
-  background:var(--head);
-  color:white;
-  cursor:pointer;
-  margin:4px;
-}
-table{
-  width:100%;
-  border-collapse:collapse;
-  margin-top:10px;
-}
-th,td{
-  border:1px solid #999;
-  padding:6px;
-  vertical-align:top;
-}
-th{background:var(--head);color:white}
-td.sang{background:var(--sang)}
-td.chieu{background:var(--chieu)}
-.friday{background:var(--fri)}
-.dayRow label{margin-right:10px}
-em{opacity:.6}
-</style>
-</head>
 
+body{
+font-family:Arial;
+background:#f3f4f6;
+padding:30px;
+}
+
+.dark{
+background:#111827;
+color:white;
+}
+
+textarea,input{
+width:100%;
+padding:8px;
+margin:5px 0;
+}
+
+button{
+padding:10px 15px;
+margin:5px;
+cursor:pointer;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+margin-top:20px;
+}
+
+td,th{
+border:1px solid #ccc;
+padding:8px;
+text-align:left;
+}
+
+.friday{
+background:#fde68a;
+}
+
+.dark .friday{
+background:#78350f;
+}
+
+</style>
+
+</head>
 <body>
 
-<h1>📋 PHÂN CÔNG TRỰC NHẬT</h1>
+<h1>📋 Tool phân công trực nhật</h1>
 
-<div style="text-align:center">
-  <button onclick="toggleDark()">🌙 Dark mode</button>
-  <button onclick="exportPDF()">📄 Xuất PDF</button>
-</div>
+<button onclick="toggleDark()">🌙 Dark mode</button>
 
-<!-- TRỰC TRONG -->
-<div class="box">
-<h2>🧹 Trực trong lớp</h2>
-<textarea id="inNames" rows="4" placeholder="Mỗi dòng 1 tên"></textarea><br><br>
+<h3>Danh sách trực trong lớp</h3>
+<textarea id="inNames" rows="10"></textarea>
 
-Quét lớp <input id="quet" type="number" value="2">
-Lau bảng <input id="lau" type="number" value="1">
-Đổ rác <input id="rac" type="number" value="1">
-<b>Lau lớp (Thứ 6)</b> <input id="laulop" type="number" value="3">
+<h3>Danh sách trực ngoài</h3>
+<textarea id="outNames" rows="5"></textarea>
 
-<h3>📅 Chọn ngày & buổi</h3>
-<div id="inDays"></div>
-</div>
+<h3>Số lượng</h3>
 
-<!-- TRỰC NGOÀI -->
-<div class="box">
-<h2>🌳 Trực ngoài lớp</h2>
-<textarea id="outNames" rows="4" placeholder="Danh sách trực ngoài"></textarea><br>
-Số người mỗi ngày <input id="outCount" type="number" value="2">
+Quét
+<input id="quet" type="number" value="2">
 
-<h3>📅 Chọn ngày (chỉ sáng)</h3>
-<div id="outDays"></div>
-</div>
+Lau bảng
+<input id="lau" type="number" value="2">
 
-<button onclick="taoBang()">✨ Tạo bảng</button>
+Đổ rác
+<input id="rac" type="number" value="1">
+
+Lau lớp (Thứ 6)
+<input id="laulop" type="number" value="3">
+
+Ngoài lớp
+<input id="outCount" type="number" value="2">
+
+<button onclick="taoBang()">Tạo bảng trực</button>
+<button onclick="xuatPDF()">Xuất PDF</button>
 
 <div id="result"></div>
+
 <div id="stats"></div>
 
 <script>
+
 const days=["Thứ 2","Thứ 3","Thứ 4","Thứ 5","Thứ 6"];
 
-/* RENDER CHECKBOX – FIX HOÀN TOÀN */
-function renderDays(){
-  let htmlIn="", htmlOut="";
-  days.forEach((d,i)=>{
-    htmlIn+=`
-    <div class="dayRow">
-      <b>${d}</b>
-      <label><input type="checkbox" id="in_s_${i}"> Sáng</label>
-      <label><input type="checkbox" id="in_c_${i}"> Chiều</label>
-    </div>`;
-    htmlOut+=`
-    <div class="dayRow">
-      <label><input type="checkbox" id="out_${i}"> ${d}</label>
-    </div>`;
-  });
-  document.getElementById("inDays").innerHTML=htmlIn;
-  document.getElementById("outDays").innerHTML=htmlOut;
+let stat={};
+
+function toggleDark(){
+document.body.classList.toggle("dark");
 }
-renderDays();
 
 function shuffle(a){
-  for(let i=a.length-1;i>0;i--){
-    let j=Math.floor(Math.random()*(i+1));
-    [a[i],a[j]]=[a[j],a[i]];
-  }
+for(let i=a.length-1;i>0;i--){
+let j=Math.floor(Math.random()*(i+1));
+[a[i],a[j]]=[a[j],a[i]];
+}
+}
+
+function addStat(name,type){
+if(!stat[name]) stat[name]={s:0,c:0,o:0};
+
+stat[name][type]++;
+}
+
+function pickBalanced(list,count,type,used){
+
+let arr=[...list];
+
+arr.sort((a,b)=>{
+
+let sa=(stat[a]?.s||0)+(stat[a]?.c||0)+(stat[a]?.o||0);
+let sb=(stat[b]?.s||0)+(stat[b]?.c||0)+(stat[b]?.o||0);
+
+return sa-sb;
+
+});
+
+let result=[];
+
+for(let n of arr){
+
+if(result.length>=count) break;
+
+if(!used.has(n)){
+
+used.add(n);
+
+result.push(n);
+
+addStat(n,type);
+
+}
+
+}
+
+return result.join(", ");
+
 }
 
 function taoBang(){
-  const stat={};
-  const add=(n,k)=>{
-    if(!stat[n]) stat[n]={s:0,c:0,o:0};
-    stat[n][k]++;
-  };
 
-  let inL=inNames.value.split("\n").map(x=>x.trim()).filter(Boolean);
-  let outL=outNames.value.split("\n").map(x=>x.trim()).filter(Boolean);
-  if(inL.length===0){alert("Chưa nhập danh sách");return;}
+stat={};
 
-  shuffle(inL); shuffle(outL);
-  let ii=0, oi=0;
+let inL=inNames.value.split("\n").map(x=>x.trim()).filter(Boolean);
+let outL=outNames.value.split("\n").map(x=>x.trim()).filter(Boolean);
 
-  const pickIn=(n,k)=>{
-    let r=[];
-    for(let i=0;i<n;i++){
-      let p=inL[ii++%inL.length];
-      r.push(p); add(p,k);
-    }
-    return r.join(", ");
-  };
-  const pickOut=(n)=>{
-    let r=[];
-    for(let i=0;i<n;i++){
-      let p=outL[oi++%outL.length];
-      r.push(p); add(p,"o");
-    }
-    return r.join(", ");
-  };
-
-  let html=`<h2>🧹 Trực trong lớp</h2>
-  <table><tr><th>Thứ</th><th>Sáng</th><th>Chiều</th></tr>`;
-
-  days.forEach((d,i)=>{
-    let sang="<em>-</em>", chieu="<em>-</em>";
-
-    if(document.getElementById(`in_s_${i}`).checked){
-      sang=`Quét: ${pickIn(+quet.value,"s")}<br>
-            Lau bảng: ${pickIn(+lau.value,"s")}<br>
-            Đổ rác: ${pickIn(+rac.value,"s")}`;
-      if(d==="Thứ 6"){
-        sang+=`<br><b>Lau lớp (${laulop.value}):</b> ${pickIn(+laulop.value,"s")}`;
-      }
-    }
-    if(document.getElementById(`in_c_${i}`).checked){
-      chieu=`Quét: ${pickIn(+quet.value,"c")}<br>
-             Lau bảng: ${pickIn(+lau.value,"c")}<br>
-             Đổ rác: ${pickIn(+rac.value,"c")}`;
-    }
-
-    html+=`<tr class="${d==="Thứ 6"?"friday":""}">
-      <td>${d}</td>
-      <td class="sang">${sang}</td>
-      <td class="chieu">${chieu}</td>
-    </tr>`;
-  });
-  html+=`</table>`;
-
-  if(outL.length){
-    html+=`<h2>🌳 Trực ngoài</h2>
-    <table><tr><th>Thứ</th><th>Sáng</th></tr>`;
-    days.forEach((d,i)=>{
-      if(document.getElementById(`out_${i}`).checked){
-        html+=`<tr><td>${d}</td><td>${pickOut(+outCount.value)}</td></tr>`;
-      }
-    });
-    html+=`</table>`;
-  }
-
-  result.innerHTML=html;
-
-  let st=`<h2>📊 Thống kê</h2>
-  <table><tr><th>Tên</th><th>Sáng</th><th>Chiều</th><th>Ngoài</th><th>Tổng</th></tr>`;
-  Object.keys(stat).forEach(n=>{
-    let t=stat[n];
-    st+=`<tr><td>${n}</td><td>${t.s}</td><td>${t.c}</td><td>${t.o}</td><td>${t.s+t.c+t.o}</td></tr>`;
-  });
-  st+=`</table>`;
-  stats.innerHTML=st;
+if(inL.length===0){
+alert("Chưa nhập danh sách");
+return;
 }
 
-function exportPDF(){
-  if(!result.innerHTML.trim()){
-    alert("Chưa có bảng");
-    return;
-  }
-  html2pdf().from(document.body).set({
-    filename:"phan-cong-truc-nhat.pdf",
-    jsPDF:{orientation:"landscape"}
-  }).save();
+shuffle(inL);
+shuffle(outL);
+
+let html=`<h2>Trực trong lớp</h2>
+<table>
+<tr>
+<th>Thứ</th>
+<th>Sáng</th>
+<th>Chiều</th>
+</tr>`;
+
+days.forEach(day=>{
+
+let sang="";
+let chieu="";
+
+let used=new Set();
+
+if(day==="Thứ 6"){
+
+sang=`
+
+<b>🔹 Đầu buổi</b><br>
+
+Quét: ${pickBalanced(inL,+quet.value,"s",used)}<br>
+
+Lau bảng: ${pickBalanced(inL,+lau.value,"s",used)}<br>
+
+Đổ rác: ${pickBalanced(inL,+rac.value,"s",used)}
+
+<br><br>
+
+<b>🔸 Cuối buổi</b><br>
+
+Quét: ${pickBalanced(inL,+quet.value,"s",used)}<br>
+
+Lau bảng: ${pickBalanced(inL,+lau.value,"s",used)}<br>
+
+Đổ rác: ${pickBalanced(inL,+rac.value,"s",used)}<br>
+
+Lau lớp: ${pickBalanced(inL,+laulop.value,"s",used)}
+
+`;
+
+}else{
+
+sang=`
+
+Quét: ${pickBalanced(inL,+quet.value,"s",used)}<br>
+
+Lau bảng: ${pickBalanced(inL,+lau.value,"s",used)}<br>
+
+Đổ rác: ${pickBalanced(inL,+rac.value,"s",used)}
+
+`;
+
 }
 
-function toggleDark(){
-  document.body.classList.toggle("dark");
-  localStorage.setItem("dark",document.body.classList.contains("dark"));
+used=new Set();
+
+chieu=`
+
+Quét: ${pickBalanced(inL,+quet.value,"c",used)}<br>
+
+Lau bảng: ${pickBalanced(inL,+lau.value,"c",used)}<br>
+
+Đổ rác: ${pickBalanced(inL,+rac.value,"c",used)}
+
+`;
+
+html+=`
+<tr class="${day==="Thứ 6"?"friday":""}">
+<td><b>${day}</b></td>
+<td>${sang}</td>
+<td>${chieu}</td>
+</tr>
+`;
+
+});
+
+html+=`</table>`;
+
+if(outL.length){
+
+html+=`
+
+<h2>Trực ngoài</h2>
+
+<table>
+
+<tr>
+
+<th>Thứ</th>
+
+<th>Sáng</th>
+
+</tr>
+
+`;
+
+days.forEach(day=>{
+
+let used=new Set();
+
+html+=`
+
+<tr>
+
+<td>${day}</td>
+
+<td>${pickBalanced(outL,+outCount.value,"o",used)}</td>
+
+</tr>
+
+`;
+
+});
+
+html+=`</table>`;
+
 }
-if(localStorage.getItem("dark")==="true"){
-  document.body.classList.add("dark");
+
+document.getElementById("result").innerHTML=html;
+
+let st=`<h2>Thống kê</h2>
+
+<table>
+
+<tr>
+
+<th>Tên</th>
+
+<th>Sáng</th>
+
+<th>Chiều</th>
+
+<th>Ngoài</th>
+
+<th>Tổng</th>
+
+</tr>
+
+`;
+
+Object.keys(stat).forEach(n=>{
+
+let t=stat[n];
+
+st+=`
+
+<tr>
+
+<td>${n}</td>
+
+<td>${t.s}</td>
+
+<td>${t.c}</td>
+
+<td>${t.o}</td>
+
+<td>${t.s+t.c+t.o}</td>
+
+</tr>
+
+`;
+
+});
+
+st+=`</table>`;
+
+stats.innerHTML=st;
+
 }
+
+function xuatPDF(){
+
+let opt={
+
+margin:0.5,
+
+filename:"trucnhat.pdf",
+
+image:{type:'jpeg',quality:1},
+
+html2canvas:{scale:2},
+
+jsPDF:{unit:'in',format:'a4',orientation:'portrait'}
+
+};
+
+html2pdf().set(opt).from(result).save();
+
+}
+
 </script>
 
 </body>
